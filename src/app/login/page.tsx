@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,49 +11,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { loginAction } from "./actions";
 
 export default function LoginPage() {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({
-          username: username.trim(),
-          password,
-        }),
-      });
-
-      if (!res.ok) {
-        let message = "שגיאה בהתחברות";
-        try {
-          const data = await res.json();
-          message = data.error ?? message;
-        } catch {
-          message = "השרת לא זמין — ודא שהאפליקציה רצה (npm run dev)";
-        }
-        setError(message);
-        setLoading(false);
-        return;
-      }
-
-      // מעבר מלא כדי שה-cookie של ההתחברות ייטען לפני הדשבורד
-      window.location.href = "/dashboard";
-    } catch {
-      setError("לא ניתן להתחבר לשרת — ודא שהאפליקציה רצה על http://127.0.0.1:43123");
-      setLoading(false);
-    }
-  }
+  const [state, formAction, pending] = useActionState(loginAction, null);
 
   return (
     <main className="flex min-h-full items-center justify-center px-4 py-12">
@@ -66,34 +27,34 @@ export default function LoginPage() {
           <CardDescription>מערכת מעקבים ודוחות לחשב שכר</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form action={formAction} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">שם משתמש</Label>
               <Input
                 id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                name="username"
                 required
                 autoFocus
                 dir="ltr"
                 placeholder="admin"
+                disabled={pending}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">סיסמה</Label>
               <Input
                 id="password"
+                name="password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 required
+                disabled={pending}
               />
             </div>
-            {error && (
-              <p className="text-destructive text-sm text-center">{error}</p>
+            {state?.error && (
+              <p className="text-destructive text-sm text-center">{state.error}</p>
             )}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "מתחבר..." : "התחבר"}
+            <Button type="submit" className="w-full" disabled={pending}>
+              {pending ? "מתחבר..." : "התחבר"}
             </Button>
             <p className="text-muted-foreground text-center text-xs">
               ברירת מחדל: admin / admin123

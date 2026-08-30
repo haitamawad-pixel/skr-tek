@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getIronSession } from "iron-session";
+import { sessionOptions, type SessionData } from "@/lib/auth";
 
-export async function POST() {
-  const session = await getSession();
+export async function POST(request: Request) {
+  const response = NextResponse.json({ ok: true });
+  const session = await getIronSession<SessionData>(
+    request,
+    response,
+    sessionOptions
+  );
   session.destroy();
-  return NextResponse.json({ ok: true });
+  return response;
 }
