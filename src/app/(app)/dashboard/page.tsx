@@ -34,7 +34,11 @@ export default function DashboardPage() {
   const [scanResult, setScanResult] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/dashboard");
+    const res = await fetch("/api/dashboard", { credentials: "same-origin" });
+    if (res.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     if (res.ok) setData(await res.json());
   }, []);
 

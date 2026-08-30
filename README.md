@@ -13,6 +13,8 @@ npm run dev
 
 http://localhost:43123 — `admin` / `admin123`
 
+אם ההתחברות נכשלת: הרץ `npm run db:push && npm run db:seed` ונסה שוב. ב-Cursor Cloud השתמש בכפתור Preview (לא localhost מהמחשב שלך).
+
 ## נתיב מערכת (מנהל)
 
 `M:\דוחות` (או נתיב בדיקה) — בהגדרות → נתיב מערכת.

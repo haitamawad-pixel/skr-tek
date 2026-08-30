@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +13,6 @@ import {
 } from "@/components/ui/card";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -25,21 +23,36 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+        }),
+      });
 
-    if (!res.ok) {
-      const data = await res.json();
-      setError(data.error ?? "שגיאה בהתחברות");
+      if (!res.ok) {
+        let message = "שגיאה בהתחברות";
+        try {
+          const data = await res.json();
+          message = data.error ?? message;
+        } catch {
+          message = "השרת לא זמין — ודא שהאפליקציה רצה (npm run dev)";
+        }
+        setError(message);
+        setLoading(false);
+        return;
+      }
+
+      // מעבר מלא כדי שה-cookie של ההתחברות ייטען לפני הדשבורד
+      window.location.href = "/dashboard";
+    } catch {
+      setError("לא ניתן להתחבר לשרת — ודא שהאפליקציה רצה על http://127.0.0.1:43123");
       setLoading(false);
-      return;
     }
-
-    router.push("/dashboard");
-    router.refresh();
   }
 
   return (
@@ -62,6 +75,8 @@ export default function LoginPage() {
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 autoFocus
+                dir="ltr"
+                placeholder="admin"
               />
             </div>
             <div className="space-y-2">

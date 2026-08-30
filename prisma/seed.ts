@@ -9,7 +9,7 @@ async function main() {
 
   await prisma.user.upsert({
     where: { username: "admin" },
-    update: {},
+    update: { passwordHash: adminHash, role: Role.ADMIN },
     create: {
       username: "admin",
       passwordHash: adminHash,
@@ -19,7 +19,7 @@ async function main() {
 
   await prisma.user.upsert({
     where: { username: "accountant" },
-    update: {},
+    update: { passwordHash: accountantHash, role: Role.ACCOUNTANT },
     create: {
       username: "accountant",
       passwordHash: accountantHash,

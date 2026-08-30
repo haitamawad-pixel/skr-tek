@@ -13,9 +13,11 @@ export const sessionOptions: SessionOptions = {
   password: process.env.SESSION_SECRET ?? "skr-tek-dev-secret-change-in-production",
   cookieName: "skr-tek-session",
   cookieOptions: {
-    secure: process.env.NODE_ENV === "production",
+    // ב-dev/preview על http — secure חייב להיות false כדי שה-cookie יישמר
+    secure: process.env.COOKIE_SECURE === "true",
     httpOnly: true,
     sameSite: "lax",
+    path: "/",
   },
 };
 
