@@ -4,7 +4,7 @@ import { exportVacationReportsByManager } from "../src/lib/export/vacation-manag
 async function main() {
   const scan = await runScan();
   console.log("scan:", scan);
-  const exp = await exportVacationReportsByManager(1, 2026);
+  const exp = await exportVacationReportsByManager(1, 2026, { encrypt: true });
   console.log("export:", JSON.stringify(exp, null, 2));
 }
 

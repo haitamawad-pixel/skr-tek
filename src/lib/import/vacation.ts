@@ -4,8 +4,8 @@ import { FileType, ImportStatus } from "@prisma/client";
 import {
   cellNumber,
   cellString,
-  parseVacationFileName,
 } from "@/lib/paths";
+import type { ParsedInputFile } from "@/lib/file-patterns";
 
 export interface VacationRow {
   manager: string;
@@ -74,21 +74,11 @@ export function readVacationRowsFromSheet(sheet: Sheet): VacationRow[] {
   return rows;
 }
 
-export async function importVacationFile(filePath: string, fileName: string) {
-  const period = parseVacationFileName(fileName);
-  if (!period) {
-    await prisma.importRun.create({
-      data: {
-        fileType: FileType.VACATION_UTILIZATION,
-        filePath,
-        fileName,
-        status: ImportStatus.FAILED,
-        message: "שם קובץ לא תואם: דוח ניצול חופשות MMYYYY",
-      },
-    });
-    return { ok: false, error: "שם קובץ לא תואם" };
-  }
-
+export async function importVacationFile(
+  filePath: string,
+  fileName: string,
+  period: ParsedInputFile
+) {
   try {
     const workbook = await XlsxPopulate.fromFileAsync(filePath);
     const sheet = workbook.sheet(0);

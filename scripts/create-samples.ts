@@ -4,13 +4,13 @@ import fs from "fs/promises";
 
 async function main() {
   const root = path.join(process.cwd(), "data");
-  const vacationDir = path.join(root, "קלט", "חופשות");
-  const payrollDir = path.join(root, "קלט", "ייצוא-שכד");
+  const inputDir = path.join(root, "קלט");
+  const vacationExport = path.join(root, "דוח ניצול חופשה", "2026");
 
-  await fs.mkdir(vacationDir, { recursive: true });
-  await fs.mkdir(payrollDir, { recursive: true });
+  await fs.mkdir(inputDir, { recursive: true });
+  await fs.mkdir(vacationExport, { recursive: true });
 
-  const vacationPath = path.join(vacationDir, "דוח ניצול חופשות 012026.xlsx");
+  const vacationPath = path.join(inputDir, "דוח חופשות 012026.xlsx");
   const wb = await XlsxPopulate.fromBlankAsync();
   const sheet = wb.sheet(0);
 
@@ -45,7 +45,7 @@ async function main() {
 
   await wb.toFileAsync(vacationPath);
 
-  const empPath = path.join(payrollDir, "רשימת-עובדים.xlsx");
+  const empPath = path.join(inputDir, "עובדים 012026.xlsx");
   const empWb = await XlsxPopulate.fromBlankAsync();
   const empSheet = empWb.sheet(0);
 
@@ -80,9 +80,17 @@ async function main() {
 
   await empWb.toFileAsync(empPath);
 
-  console.log("Sample files created:");
-  console.log(vacationPath);
-  console.log(empPath);
+  const salaryPath = path.join(inputDir, "דוח עלות שכר 012026.xlsx");
+  const salWb = await XlsxPopulate.fromBlankAsync();
+  salWb.sheet(0).cell(1, 1).value("עלות שכר לדוגמה");
+  await salWb.toFileAsync(salaryPath);
+
+  const cognosPath = path.join(inputDir, "COGNOS 012026.xlsx");
+  const cogWb = await XlsxPopulate.fromBlankAsync();
+  cogWb.sheet(0).cell(1, 1).value("COGNOS לדוגמה");
+  await cogWb.toFileAsync(cognosPath);
+
+  console.log("Sample files created in:", inputDir);
 }
 
 main();

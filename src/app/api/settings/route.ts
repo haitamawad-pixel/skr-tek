@@ -13,16 +13,42 @@ export async function GET() {
     where: { id: "default" },
   });
 
-  return NextResponse.json(settings);
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: { personalExportPath: true, role: true },
+  });
+
+  return NextResponse.json({
+    dataRoot: settings?.dataRoot,
+    scanHour: settings?.scanHour,
+    personalExportPath: user?.personalExportPath,
+    isAdmin: user?.role === "ADMIN",
+  });
 }
 
 export async function PUT(request: Request) {
   const session = await getSession();
-  if (!session.isLoggedIn || !isAdmin(session.role)) {
-    return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
+  if (!session.isLoggedIn) {
+    return NextResponse.json({ error: "לא מחובר" }, { status: 401 });
   }
 
   const body = await request.json();
+
+  if (body.personalExportPath !== undefined) {
+    const personalExportPath = String(body.personalExportPath).trim();
+    const user = await prisma.user.update({
+      where: { id: session.userId },
+      data: { personalExportPath: personalExportPath || null },
+    });
+    return NextResponse.json({
+      personalExportPath: user.personalExportPath,
+    });
+  }
+
+  if (!isAdmin(session.role)) {
+    return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
+  }
+
   const dataRoot = String(body.dataRoot ?? "").trim();
   const scanHour = parseInt(String(body.scanHour), 10);
 

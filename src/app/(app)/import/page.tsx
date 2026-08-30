@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { INPUT_FILE_LABELS } from "@/lib/file-patterns";
 
 interface ImportRun {
   id: string;
@@ -27,6 +28,8 @@ interface ImportRun {
 const typeLabels: Record<string, string> = {
   EMPLOYEES: "עובדים",
   VACATION_UTILIZATION: "חופשות",
+  SALARY_COST: "עלות שכר",
+  COGNOS: "COGNOS",
 };
 
 export default function ImportPage() {
@@ -43,24 +46,20 @@ export default function ImportPage() {
       <div>
         <h1 className="text-2xl font-bold">קליטה</h1>
         <p className="text-muted-foreground text-sm">
-          לוג קליטות מקבצי Excel מתיקיות הרשת
+          קבצי קלט בתיקייה קלט — שמות קבועים + MMYYYY
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">כללי קליטה</CardTitle>
+          <CardTitle className="text-lg">שמות קבצים נדרשים</CardTitle>
         </CardHeader>
-        <CardContent className="text-sm space-y-2 text-muted-foreground">
-          <p>
-            <strong className="text-foreground">חופשות:</strong>{" "}
-            <code dir="ltr">דוח ניצול חופשות MMYYYY.xlsx</code> בתיקיית קלט/חופשות
-          </p>
-          <p>
-            <strong className="text-foreground">עובדים:</strong> קבצי Excel בתיקיית
-            קלט/ייצוא-שכד
-          </p>
-          <p>חודש החופשות נחלץ אוטומטית משם הקובץ.</p>
+        <CardContent className="text-sm space-y-2">
+          {Object.values(INPUT_FILE_LABELS).map((label) => (
+            <p key={label}>
+              <code dir="ltr">{label}.xlsx</code>
+            </p>
+          ))}
         </CardContent>
       </Card>
 
@@ -83,7 +82,9 @@ export default function ImportPage() {
                 <TableCell className="text-xs">
                   {new Date(run.createdAt).toLocaleString("he-IL")}
                 </TableCell>
-                <TableCell className="max-w-[200px] truncate">{run.fileName}</TableCell>
+                <TableCell className="max-w-[200px] truncate">
+                  {run.fileName}
+                </TableCell>
                 <TableCell>{typeLabels[run.fileType] ?? run.fileType}</TableCell>
                 <TableCell>
                   {run.month && run.year

@@ -16,6 +16,8 @@ enum Role {
 enum FileType {
   EMPLOYEES
   VACATION_UTILIZATION
+  SALARY_COST
+  COGNOS
 }
 
 enum ImportStatus {
@@ -25,11 +27,12 @@ enum ImportStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  username     String   @unique
-  passwordHash String
-  role         Role     @default(ACCOUNTANT)
-  createdAt    DateTime @default(now())
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  passwordHash       String
+  role               Role     @default(ACCOUNTANT)
+  personalExportPath String?
+  createdAt          DateTime @default(now())
 }
 
 model AppSettings {
@@ -66,8 +69,9 @@ model Employee {
   startDate         DateTime?
   endDate           DateTime?
   terminationReason String?
-  idNumber          String?
-  createdAt         DateTime  @default(now())
+  idNumber              String?
+  globalEmployeeNumber  String?
+  createdAt             DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   onboarding        OnboardingAnswer?
@@ -122,6 +126,27 @@ model VacationSourceFile {
   month     Int
   filePath  String
   createdAt DateTime @default(now())
+
+  @@unique([year, month])
+}
+
+model CognosSourceFile {
+  id        String   @id @default(cuid())
+  year      Int
+  month     Int
+  filePath  String
+  createdAt DateTime @default(now())
+
+  @@unique([year, month])
+}
+
+model SalaryCostSourceFile {
+  id          String   @id @default(cuid())
+  year        Int
+  month       Int
+  filePath    String
+  recordCount Int      @default(0)
+  createdAt   DateTime @default(now())
 
   @@unique([year, month])
 }

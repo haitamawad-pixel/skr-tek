@@ -49,9 +49,16 @@ export default function DashboardPage() {
     const result = await res.json();
     setScanning(false);
     if (res.ok) {
+      const parts = Object.entries(result.imported ?? {})
+        .filter(([, n]) => (n as number) > 0)
+        .map(([k, n]) => `${k}: ${n}`)
+        .join(", ");
       setScanResult(
-        `סריקה הושלמה: ${result.vacation} קבצי חופשות, ${result.employees} קבצי עובדים`
+        parts ? `סריקה הושלמה: ${parts}` : "סריקה הושלמה — לא נמצאו קבצים חדשים"
       );
+      if (result.errors?.length) {
+        setScanResult((prev) => `${prev}. שגיאות: ${result.errors.length}`);
+      }
       load();
     } else {
       setScanResult(result.error ?? "שגיאה בסריקה");
