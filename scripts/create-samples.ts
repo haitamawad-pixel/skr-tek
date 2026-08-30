@@ -1,13 +1,16 @@
 import XlsxPopulate from "xlsx-populate";
 import path from "path";
 import fs from "fs/promises";
+import { COGNOS_OUTPUT_HEADERS } from "../src/lib/export/cognos";
 
 async function main() {
   const root = path.join(process.cwd(), "data");
   const inputDir = path.join(root, "קלט");
+  const templatesDir = path.join(root, "תבניות");
   const vacationExport = path.join(root, "דוח ניצול חופשה", "2026");
 
   await fs.mkdir(inputDir, { recursive: true });
+  await fs.mkdir(templatesDir, { recursive: true });
   await fs.mkdir(vacationExport, { recursive: true });
 
   const vacationPath = path.join(inputDir, "דוח חופשות 012026.xlsx");
@@ -82,15 +85,38 @@ async function main() {
 
   const salaryPath = path.join(inputDir, "דוח עלות שכר 012026.xlsx");
   const salWb = await XlsxPopulate.fromBlankAsync();
-  salWb.sheet(0).cell(1, 1).value("עלות שכר לדוגמה");
+  const salSheet = salWb.sheet(0);
+  ["מספר עובד", "שם משפחה", "שם פרטי", "עלות שכר"].forEach((h, i) =>
+    salSheet.cell(1, i + 1).value(h)
+  );
+  const salRows = [
+    ["101", "לוי", "יוסי", 12500],
+    ["102", "ישראלי", "מירי", 11800],
+    ["201", "גולן", "עמית", 14200],
+    ["202", "ברק", "נועה", 9800],
+  ];
+  salRows.forEach((row, ri) => {
+    row.forEach((val, ci) => salSheet.cell(ri + 2, ci + 1).value(val));
+  });
   await salWb.toFileAsync(salaryPath);
 
   const cognosPath = path.join(inputDir, "COGNOS 012026.xlsx");
   const cogWb = await XlsxPopulate.fromBlankAsync();
-  cogWb.sheet(0).cell(1, 1).value("COGNOS לדוגמה");
+  const cogSheet = cogWb.sheet(0);
+  cogSheet.cell(1, 1).value("מספר עובד גלובלי");
+  ["GL-4501", "GL-4502", "GL-3100"].forEach((id, i) =>
+    cogSheet.cell(i + 2, 1).value(id)
+  );
   await cogWb.toFileAsync(cognosPath);
 
+  const templatePath = path.join(templatesDir, "תבנית COGNOS.xlsx");
+  const tplWb = await XlsxPopulate.fromBlankAsync();
+  const tplSheet = tplWb.sheet(0);
+  COGNOS_OUTPUT_HEADERS.forEach((h, i) => tplSheet.cell(1, i + 1).value(h));
+  await tplWb.toFileAsync(templatePath);
+
   console.log("Sample files created in:", inputDir);
+  console.log("Template:", templatePath);
 }
 
 main();

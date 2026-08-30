@@ -1,7 +1,7 @@
-import XlsxPopulate from "xlsx-populate";
 import { prisma } from "@/lib/db";
 import { FileType, ImportStatus } from "@prisma/client";
 import type { ParsedInputFile } from "@/lib/file-patterns";
+import { parseSalaryCostRows } from "./salary-cost-rows";
 
 export async function importSalaryCostFile(
   filePath: string,
@@ -9,16 +9,8 @@ export async function importSalaryCostFile(
   period: ParsedInputFile
 ) {
   try {
-    const workbook = await XlsxPopulate.fromFileAsync(filePath);
-    const sheet = workbook.sheet(0);
-    let count = 0;
-    let row = 2;
-    while (row <= 5000) {
-      const val = sheet.cell(row, 1).value();
-      if (!val && row > 2) break;
-      if (val) count++;
-      row++;
-    }
+    const rows = await parseSalaryCostRows(filePath);
+    const count = rows.length;
 
     await prisma.salaryCostSourceFile.upsert({
       where: { year_month: { year: period.year, month: period.month } },
@@ -40,7 +32,7 @@ export async function importSalaryCostFile(
         month: period.month,
         status: ImportStatus.SUCCESS,
         recordCount: count,
-        message: `דוח עלות שכר נקלט — ${count} שורות`,
+        message: `דוח עלות שכר נקלט — ${count} עובדים`,
       },
     });
 

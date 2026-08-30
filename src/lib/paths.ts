@@ -36,6 +36,13 @@ export function vacationManagerExportFileName(
   return `דוח ניצול חופשות ${mmYYYY} - ${safe}.xlsx`;
 }
 
+export const COGNOS_TEMPLATE_NAME = "תבנית COGNOS.xlsx";
+
+export function cognosExportFileName(month: number, year: number): string {
+  const mmYYYY = formatPeriodPassword(month, year);
+  return `COGNOS ${mmYYYY}.xlsx`;
+}
+
 export function sanitizeFileName(name: string): string {
   return name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim() || "ללא_שם";
 }

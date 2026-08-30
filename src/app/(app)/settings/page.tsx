@@ -150,7 +150,9 @@ export default function SettingsPage() {
           <p>{root}/קלט/דוח חופשות 012026.xlsx</p>
           <p>{root}/קלט/דוח עלות שכר 012026.xlsx</p>
           <p>{root}/קלט/COGNOS 012026.xlsx</p>
+          <p>{root}/תבניות/תבנית COGNOS.xlsx</p>
           <p>{root}/דוח ניצול חופשה/2026/</p>
+          <p>{root}/ייצוא/COGNOS 012026.xlsx</p>
         </CardContent>
       </Card>
     </div>

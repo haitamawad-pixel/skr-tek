@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 interface DashboardData {
   employeeCount: number;
   pendingOnboarding: number;
+  cognosIssues: number;
   vacationPeriods: Array<{ year: number; month: number; _count: { _all: number } }>;
   recentImports: Array<{
     id: string;
@@ -90,7 +91,7 @@ export default function DashboardPage() {
         <p className="rounded-lg bg-muted px-4 py-2 text-sm">{scanResult}</p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
@@ -113,6 +114,16 @@ export default function DashboardPage() {
               <FileSpreadsheet className="size-4" /> תקופות חופשות
             </CardDescription>
             <CardTitle className="text-3xl">{data.vacationPeriods.length}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>בעיות COGNOS (תקופה אחרונה)</CardDescription>
+            <CardTitle
+              className={`text-3xl ${data.cognosIssues > 0 ? "text-amber-600" : ""}`}
+            >
+              {data.cognosIssues}
+            </CardTitle>
           </CardHeader>
         </Card>
       </div>

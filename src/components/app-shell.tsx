@@ -18,6 +18,7 @@ const links = [
   { href: "/employees", label: "עובדים", icon: Users },
   { href: "/import", label: "קליטה", icon: FolderInput },
   { href: "/reports/vacation", label: "דוח חופשות", icon: FileSpreadsheet },
+  { href: "/reports/cognos", label: "COGNOS", icon: FileSpreadsheet },
   { href: "/settings", label: "הגדרות", icon: Settings },
 ];
 
