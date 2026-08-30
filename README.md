@@ -43,7 +43,8 @@ http://localhost:43123 — `admin` / `admin123`
 
 ## ייצוא COGNOS (שלב 3)
 
-- מקור: דוח עלות שכר + מאגר עובדים + תבנית `תבניות/תבנית COGNOS.xlsx`
+- מקור: דוח עלות שכר + מאגר עובדים + תבנית `תבניות/תבנית COGNOS.xlsx` (עמודות A–AV)
+- מיפוי: LOCAL PERSONAL ID, SURNAME, NAME, WAGES & SALARY, שעות חופשה ועוד
 - ייצוא: `ייצוא/COGNOS MMYYYY.xlsx`
 - בדיקות: עובד לא במאגר, ללא מזהה גלובלי, חסר בקובץ COGNOS קלט
 - הצפנה אופציונלית: סיסמה `MMYYYY`

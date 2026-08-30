@@ -12,18 +12,11 @@ import {
 } from "@/lib/paths";
 import { parseSalaryCostRows } from "@/lib/import/salary-cost-rows";
 import { parseCognosReferenceIds } from "@/lib/import/cognos-reference";
-
-export const COGNOS_OUTPUT_HEADERS = [
-  "מספר עובד",
-  "מספר עובד גלובלי",
-  "שם משפחה",
-  "שם פרטי",
-  "מחלקה",
-  "קוד תקציב גלובלי",
-  "חודש",
-  "שנה",
-  "עלות שכר",
-];
+import {
+  COGNOS_COLUMN_COUNT,
+  CognosCol,
+  fillCognosDataRow,
+} from "@/lib/export/cognos-template";
 
 export interface CognosMissingEmployee {
   employeeNumber: string;
@@ -53,11 +46,15 @@ function cognosGlobalId(employee: {
   globalEmployeeNumber: string | null;
   globalBudgetCode: string | null;
   accountingNumber: string | null;
+  employeeNumber: string;
+  idNumber: string | null;
 }): string | null {
   return (
     employee.globalEmployeeNumber?.trim() ||
     employee.globalBudgetCode?.trim() ||
     employee.accountingNumber?.trim() ||
+    employee.idNumber?.trim() ||
+    employee.employeeNumber.trim() ||
     null
   );
 }
@@ -206,6 +203,14 @@ export async function exportCognosReport(
   const employees = await prisma.employee.findMany();
   const byNumber = new Map(employees.map((e) => [e.employeeNumber, e]));
 
+  const vacationByEmployee = await prisma.vacationBalance.findMany({
+    where: { month, year },
+    select: { employeeNumber: true, monthlyUsageHours: true },
+  });
+  const vacationHours = new Map(
+    vacationByEmployee.map((v) => [v.employeeNumber, v.monthlyUsageHours])
+  );
+
   const dataRoot = await getDataRoot();
   const exportDir = path.join(dataRoot, "ייצוא");
   await fs.mkdir(exportDir, { recursive: true });
@@ -218,18 +223,15 @@ export async function exportCognosReport(
   const workbook = await XlsxPopulate.fromFileAsync(templatePath);
   const sheet = workbook.sheet(0);
 
-  for (let col = 1; col <= COGNOS_OUTPUT_HEADERS.length; col++) {
-    sheet.cell(1, col).value(COGNOS_OUTPUT_HEADERS[col - 1]);
-  }
-
   let clearRow = 2;
-  while (clearRow <= 500) {
-    const val = sheet.cell(clearRow, 1).value();
+  while (clearRow <= 5000) {
+    const val = sheet.cell(clearRow, CognosCol.LOCAL_PERSONAL_ID).value();
     if (!val && clearRow > 2) break;
-    for (let col = 1; col <= 20; col++) {
+    for (let col = 1; col <= COGNOS_COLUMN_COUNT; col++) {
       sheet.cell(clearRow, col).value(undefined);
     }
     clearRow++;
+    if (clearRow > 500) break;
   }
 
   let row = 2;
@@ -242,15 +244,27 @@ export async function exportCognosReport(
     const globalId = cognosGlobalId(master);
     if (!globalId) continue;
 
-    sheet.cell(row, 1).value(sal.employeeNumber);
-    sheet.cell(row, 2).value(globalId);
-    sheet.cell(row, 3).value(master.lastName || sal.lastName);
-    sheet.cell(row, 4).value(master.firstName || sal.firstName);
-    sheet.cell(row, 5).value(master.department ?? "");
-    sheet.cell(row, 6).value(master.globalBudgetCode ?? "");
-    sheet.cell(row, 7).value(month);
-    sheet.cell(row, 8).value(year);
-    sheet.cell(row, 9).value(sal.amount);
+    fillCognosDataRow(
+      sheet,
+      row,
+      month,
+      year,
+      {
+        employeeNumber: master.employeeNumber,
+        lastName: master.lastName || sal.lastName,
+        firstName: master.firstName || sal.firstName,
+        idNumber: master.idNumber,
+        jobCode: master.jobCode,
+        department: master.department,
+        globalBudgetCode: master.globalBudgetCode,
+        employmentStatus: master.employmentStatus,
+        startDate: master.startDate,
+        endDate: master.endDate,
+      },
+      { employeeNumber: sal.employeeNumber, amount: sal.amount },
+      { paidHolidayHours: vacationHours.get(sal.employeeNumber) }
+    );
+
     row++;
     recordCount++;
   }
@@ -278,3 +292,6 @@ export async function exportCognosReport(
     personalCopyPath,
   };
 }
+
+// Re-export for scripts
+export { COGNOS_TEMPLATE_HEADERS } from "@/lib/export/cognos-template";

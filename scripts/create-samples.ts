@@ -1,7 +1,7 @@
 import XlsxPopulate from "xlsx-populate";
 import path from "path";
 import fs from "fs/promises";
-import { COGNOS_OUTPUT_HEADERS } from "../src/lib/export/cognos";
+import { COGNOS_TEMPLATE_HEADERS } from "../src/lib/export/cognos-template";
 
 async function main() {
   const root = path.join(process.cwd(), "data");
@@ -112,7 +112,7 @@ async function main() {
   const templatePath = path.join(templatesDir, "תבנית COGNOS.xlsx");
   const tplWb = await XlsxPopulate.fromBlankAsync();
   const tplSheet = tplWb.sheet(0);
-  COGNOS_OUTPUT_HEADERS.forEach((h, i) => tplSheet.cell(1, i + 1).value(h));
+  COGNOS_TEMPLATE_HEADERS.forEach((h, i) => tplSheet.cell(1, i + 1).value(h));
   await tplWb.toFileAsync(templatePath);
 
   console.log("Sample files created in:", inputDir);

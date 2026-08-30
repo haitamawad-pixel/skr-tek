@@ -128,7 +128,7 @@ export default function CognosReportPage() {
       <div>
         <h1 className="text-2xl font-bold">ייצוא COGNOS</h1>
         <p className="text-muted-foreground text-sm">
-          הפקת קובץ COGNOS מתבנית + דוח עלות שכר + מאגר עובדים
+          מיפוי עמודות A–AV לתבנית Cognos (RECORD TYPE, YEAR, MONTH… COST ELEMENT 10)
         </p>
       </div>
 
