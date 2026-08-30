@@ -4,18 +4,25 @@ import "./globals.css";
 
 const heebo = Heebo({
   variable: "--font-sans",
-  subsets: ["hebrew", "latin"],
+  subsets: ["latin", "hebrew"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "המשימות שלי — מנהל משימות אישי",
-  description: "תוכנה פשוטה לניהול משימות יומיומיות, עם שמירה מקומית במחשב שלך.",
+  title: "שכר-טק",
+  description: "מערכת מעקבים ודוחות Excel לחשב שכר",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="he" dir="rtl" className={`${heebo.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="he"
+      dir="rtl"
+      className={`${heebo.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col bg-gradient-to-b from-background to-muted/20">
+        {children}
+      </body>
     </html>
   );
 }

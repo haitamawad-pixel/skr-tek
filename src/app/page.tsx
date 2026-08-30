@@ -1,9 +1,7 @@
-import { TaskManager } from "@/components/task-manager";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
 
-export default function Home() {
-  return (
-    <main className="flex-1 bg-muted/30">
-      <TaskManager />
-    </main>
-  );
+export default async function Home() {
+  const session = await getSession();
+  redirect(session.isLoggedIn ? "/dashboard" : "/login");
 }
