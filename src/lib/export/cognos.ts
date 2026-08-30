@@ -10,19 +10,18 @@ import {
   getDataPaths,
   getUserPersonalExportPath,
 } from "@/lib/paths";
-import { parseSalaryCostRows } from "@/lib/import/salary-cost-rows";
-import { parseCognosReferenceIds } from "@/lib/import/cognos-reference";
+import { parseCognosInputRows } from "@/lib/import/cognos-input";
 import {
   COGNOS_COLUMN_COUNT,
   CognosCol,
-  fillCognosDataRow,
+  writeCognosExportRow,
 } from "@/lib/export/cognos-template";
 
 export interface CognosMissingEmployee {
   employeeNumber: string;
   firstName: string;
   lastName: string;
-  reason: "not_in_master" | "missing_global_id" | "missing_from_cognos_input";
+  reason: "not_in_master" | "missing_in_cognos_file";
 }
 
 export interface CognosExportValidation {
@@ -42,39 +41,22 @@ export interface CognosExportResult {
   personalCopyPath?: string;
 }
 
-function cognosGlobalId(employee: {
-  globalEmployeeNumber: string | null;
-  globalBudgetCode: string | null;
-  accountingNumber: string | null;
-  employeeNumber: string;
-  idNumber: string | null;
-}): string | null {
-  return (
-    employee.globalEmployeeNumber?.trim() ||
-    employee.globalBudgetCode?.trim() ||
-    employee.accountingNumber?.trim() ||
-    employee.idNumber?.trim() ||
-    employee.employeeNumber.trim() ||
-    null
-  );
-}
-
 export async function validateCognosExport(
   month: number,
   year: number
 ): Promise<CognosExportValidation | { error: string }> {
-  const salarySource = await prisma.salaryCostSourceFile.findUnique({
+  const cognosSource = await prisma.cognosSourceFile.findUnique({
     where: { year_month: { year, month } },
   });
 
-  if (!salarySource?.filePath) {
-    return { error: `לא נקלט דוח עלות שכר לחודש ${month}/${year}` };
+  if (!cognosSource?.filePath) {
+    return { error: `לא נקלט קובץ COGNOS לחודש ${month}/${year}` };
   }
 
   try {
-    await fs.access(salarySource.filePath);
+    await fs.access(cognosSource.filePath);
   } catch {
-    return { error: "קובץ דוח עלות שכר לא נמצא בנתיב השמור" };
+    return { error: "קובץ COGNOS קלט לא נמצא בנתיב השמור" };
   }
 
   const paths = await getDataPaths();
@@ -87,72 +69,52 @@ export async function validateCognosExport(
     hasTemplate = false;
   }
 
-  const cognosSource = await prisma.cognosSourceFile.findUnique({
-    where: { year_month: { year, month } },
-  });
-  let cognosReferenceIds: Set<string> | null = null;
-  let hasCognosInput = false;
-
-  if (cognosSource?.filePath) {
-    try {
-      await fs.access(cognosSource.filePath);
-      cognosReferenceIds = await parseCognosReferenceIds(cognosSource.filePath);
-      hasCognosInput = true;
-    } catch {
-      hasCognosInput = false;
-    }
-  }
-
-  const salaryRows = await parseSalaryCostRows(salarySource.filePath);
+  const cognosRows = await parseCognosInputRows(cognosSource.filePath);
   const employees = await prisma.employee.findMany();
   const byNumber = new Map(employees.map((e) => [e.employeeNumber, e]));
+  const cognosIds = new Set(
+    cognosRows.map((r) => r.localPersonalId).filter(Boolean)
+  );
 
   const missingEmployees: CognosMissingEmployee[] = [];
   let exportableCount = 0;
 
-  for (const row of salaryRows) {
-    const master = byNumber.get(row.employeeNumber);
+  for (const row of cognosRows) {
+    if (!row.localPersonalId) continue;
+
+    const master = byNumber.get(row.localPersonalId);
     if (!master) {
       missingEmployees.push({
-        employeeNumber: row.employeeNumber,
-        firstName: row.firstName,
-        lastName: row.lastName,
+        employeeNumber: row.localPersonalId,
+        firstName: row.name,
+        lastName: row.surname,
         reason: "not_in_master",
       });
       continue;
     }
 
-    const globalId = cognosGlobalId(master);
-    if (!globalId) {
-      missingEmployees.push({
-        employeeNumber: row.employeeNumber,
-        firstName: master.firstName,
-        lastName: master.lastName,
-        reason: "missing_global_id",
-      });
-      continue;
-    }
-
-    if (cognosReferenceIds && !cognosReferenceIds.has(globalId)) {
-      missingEmployees.push({
-        employeeNumber: row.employeeNumber,
-        firstName: master.firstName,
-        lastName: master.lastName,
-        reason: "missing_from_cognos_input",
-      });
-    }
-
     exportableCount++;
   }
 
-  const blocking = missingEmployees.filter((m) => m.reason !== "missing_from_cognos_input");
+  for (const emp of employees) {
+    if (!emp.endDate && !cognosIds.has(emp.employeeNumber)) {
+      missingEmployees.push({
+        employeeNumber: emp.employeeNumber,
+        firstName: emp.firstName,
+        lastName: emp.lastName,
+        reason: "missing_in_cognos_file",
+      });
+    }
+  }
+
+  const blocking = missingEmployees.filter((m) => m.reason === "not_in_master");
 
   return {
-    ok: blocking.length === 0 && hasTemplate,
-    recordCount: salaryRows.length,
+    ok: blocking.length === 0 && hasTemplate && cognosRows.length > 0,
+    recordCount: cognosRows.length,
     exportableCount,
     missingEmployees,
-    hasCognosInput,
+    hasCognosInput: true,
     hasTemplate,
   };
 }
@@ -179,37 +141,27 @@ export async function exportCognosReport(
   }
 
   const blocking = validation.missingEmployees.filter(
-    (m) => m.reason === "not_in_master" || m.reason === "missing_global_id"
+    (m) => m.reason === "not_in_master"
   );
 
   if (blocking.length > 0 && !options.force) {
     return {
       error:
-        "נמצאו עובדים חסרים או ללא מזהה גלובלי. תקן או אשר «הפק בכל זאת».",
+        "נמצאו עובדים בקובץ COGNOS שלא במאגר. תקן או אשר «הפק בכל זאת».",
       validation,
     };
   }
 
-  const salarySource = await prisma.salaryCostSourceFile.findUnique({
+  const cognosSource = await prisma.cognosSourceFile.findUnique({
     where: { year_month: { year, month } },
   });
-  if (!salarySource?.filePath) {
-    return { error: "לא נמצא קובץ עלות שכר" };
+  if (!cognosSource?.filePath) {
+    return { error: "לא נמצא קובץ COGNOS קלט" };
   }
 
   const paths = await getDataPaths();
   const templatePath = path.join(paths.templates, COGNOS_TEMPLATE_NAME);
-  const salaryRows = await parseSalaryCostRows(salarySource.filePath);
-  const employees = await prisma.employee.findMany();
-  const byNumber = new Map(employees.map((e) => [e.employeeNumber, e]));
-
-  const vacationByEmployee = await prisma.vacationBalance.findMany({
-    where: { month, year },
-    select: { employeeNumber: true, monthlyUsageHours: true },
-  });
-  const vacationHours = new Map(
-    vacationByEmployee.map((v) => [v.employeeNumber, v.monthlyUsageHours])
-  );
+  const cognosRows = await parseCognosInputRows(cognosSource.filePath);
 
   const dataRoot = await getDataRoot();
   const exportDir = path.join(dataRoot, "ייצוא");
@@ -237,34 +189,10 @@ export async function exportCognosReport(
   let row = 2;
   let recordCount = 0;
 
-  for (const sal of salaryRows) {
-    const master = byNumber.get(sal.employeeNumber);
-    if (!master) continue;
+  for (const inputRow of cognosRows) {
+    if (!inputRow.localPersonalId) continue;
 
-    const globalId = cognosGlobalId(master);
-    if (!globalId) continue;
-
-    fillCognosDataRow(
-      sheet,
-      row,
-      month,
-      year,
-      {
-        employeeNumber: master.employeeNumber,
-        lastName: master.lastName || sal.lastName,
-        firstName: master.firstName || sal.firstName,
-        idNumber: master.idNumber,
-        jobCode: master.jobCode,
-        department: master.department,
-        globalBudgetCode: master.globalBudgetCode,
-        employmentStatus: master.employmentStatus,
-        startDate: master.startDate,
-        endDate: master.endDate,
-      },
-      { employeeNumber: sal.employeeNumber, amount: sal.amount },
-      { paidHolidayHours: vacationHours.get(sal.employeeNumber) }
-    );
-
+    writeCognosExportRow(sheet, row, inputRow.values);
     row++;
     recordCount++;
   }
@@ -293,5 +221,4 @@ export async function exportCognosReport(
   };
 }
 
-// Re-export for scripts
 export { COGNOS_TEMPLATE_HEADERS } from "@/lib/export/cognos-template";

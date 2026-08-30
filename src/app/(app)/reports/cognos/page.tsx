@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-interface SalaryPeriod {
+interface CognosPeriod {
   year: number;
   month: number;
   recordCount: number;
@@ -25,7 +25,7 @@ interface MissingEmployee {
   employeeNumber: string;
   firstName: string;
   lastName: string;
-  reason: "not_in_master" | "missing_global_id" | "missing_from_cognos_input";
+  reason: "not_in_master" | "missing_in_cognos_file";
 }
 
 interface Validation {
@@ -38,15 +38,14 @@ interface Validation {
 }
 
 const reasonLabels: Record<MissingEmployee["reason"], string> = {
-  not_in_master: "לא במאגר עובדים",
-  missing_global_id: "ללא מזהה גלובלי",
-  missing_from_cognos_input: "חסר בקובץ COGNOS קלט",
+  not_in_master: "בקובץ COGNOS — לא במאגר עובדים",
+  missing_in_cognos_file: "במאגר — חסר בקובץ COGNOS",
 };
 
 export default function CognosReportPage() {
   const [month, setMonth] = useState("01");
   const [year, setYear] = useState("2026");
-  const [periods, setPeriods] = useState<SalaryPeriod[]>([]);
+  const [periods, setPeriods] = useState<CognosPeriod[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [encrypt, setEncrypt] = useState(true);
@@ -63,7 +62,7 @@ export default function CognosReportPage() {
   useEffect(() => {
     fetch("/api/dashboard")
       .then((r) => r.json())
-      .then((d) => setPeriods(d.salaryCostPeriods ?? []));
+      .then((d) => setPeriods(d.cognosPeriods ?? []));
   }, []);
 
   const selectedPeriod = periods.find(
@@ -119,16 +118,14 @@ export default function CognosReportPage() {
   }
 
   const blockingMissing =
-    validation?.missingEmployees.filter(
-      (m) => m.reason === "not_in_master" || m.reason === "missing_global_id"
-    ) ?? [];
+    validation?.missingEmployees.filter((m) => m.reason === "not_in_master") ?? [];
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">ייצוא COGNOS</h1>
         <p className="text-muted-foreground text-sm">
-          מיפוי עמודות A–AV לתבנית Cognos (RECORD TYPE, YEAR, MONTH… COST ELEMENT 10)
+          קובץ COGNOS קלט → תבנית ייצוא. חברה: ILB06. עמודות AP–AV ריקות.
         </p>
       </div>
 
@@ -139,7 +136,7 @@ export default function CognosReportPage() {
             בחירת תקופה
           </CardTitle>
           <CardDescription>
-            נדרש: דוח עלות שכר MMYYYY, מאגר עובדים, תבנית בתיקייה תבניות
+            נדרש: קובץ COGNOS MMYYYY בקלט, מאגר עובדים, תבנית בתיקייה תבניות
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -168,11 +165,11 @@ export default function CognosReportPage() {
 
           {selectedPeriod ? (
             <p className="text-sm text-emerald-700 dark:text-emerald-400">
-              ✓ נקלטו {selectedPeriod.recordCount} עובדים בדוח עלות שכר
+              ✓ נקלטו {selectedPeriod.recordCount} שורות בקובץ COGNOS
             </p>
           ) : (
             <p className="text-sm text-amber-700 dark:text-amber-400">
-              אין דוח עלות שכר נקלט לחודש זה
+              אין קובץ COGNOS נקלט לחודש זה
             </p>
           )}
 

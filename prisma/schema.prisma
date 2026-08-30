@@ -131,11 +131,12 @@ model VacationSourceFile {
 }
 
 model CognosSourceFile {
-  id        String   @id @default(cuid())
-  year      Int
-  month     Int
-  filePath  String
-  createdAt DateTime @default(now())
+  id          String   @id @default(cuid())
+  year        Int
+  month       Int
+  filePath    String
+  recordCount Int      @default(0)
+  createdAt   DateTime @default(now())
 
   @@unique([year, month])
 }

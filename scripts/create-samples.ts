@@ -1,7 +1,7 @@
 import XlsxPopulate from "xlsx-populate";
 import path from "path";
 import fs from "fs/promises";
-import { COGNOS_TEMPLATE_HEADERS } from "../src/lib/export/cognos-template";
+import { COGNOS_TEMPLATE_HEADERS, COGNOS_COMPANY_CODE, CognosCol } from "../src/lib/export/cognos-template";
 
 async function main() {
   const root = path.join(process.cwd(), "data");
@@ -103,10 +103,30 @@ async function main() {
   const cognosPath = path.join(inputDir, "COGNOS 012026.xlsx");
   const cogWb = await XlsxPopulate.fromBlankAsync();
   const cogSheet = cogWb.sheet(0);
-  cogSheet.cell(1, 1).value("מספר עובד גלובלי");
-  ["GL-4501", "GL-4502", "GL-3100"].forEach((id, i) =>
-    cogSheet.cell(i + 2, 1).value(id)
-  );
+  COGNOS_TEMPLATE_HEADERS.forEach((h, i) => cogSheet.cell(1, i + 1).value(h));
+
+  const cognosSampleRows = [
+    { id: "101", surname: "לוי", name: "יוסי", centre: "GL-4501", wages: 12500 },
+    { id: "102", surname: "ישראלי", name: "מירי", centre: "GL-4502", wages: 11800 },
+    { id: "201", surname: "גולן", name: "עמית", centre: "GL-3100", wages: 14200 },
+    { id: "202", surname: "ברק", name: "נועה", centre: "GL-3101", wages: 9800 },
+  ];
+
+  cognosSampleRows.forEach((r, i) => {
+    const row = i + 2;
+    cogSheet.cell(row, CognosCol.RECORD_TYPE).value("ACT");
+    cogSheet.cell(row, CognosCol.YEAR).value(2026);
+    cogSheet.cell(row, CognosCol.MONTH).value(1);
+    cogSheet.cell(row, CognosCol.VERSION).value("ACT");
+    cogSheet.cell(row, CognosCol.COMPANY).value(COGNOS_COMPANY_CODE);
+    cogSheet.cell(row, CognosCol.LOCAL_PERSONAL_ID).value(r.id);
+    cogSheet.cell(row, CognosCol.SURNAME).value(r.surname);
+    cogSheet.cell(row, CognosCol.NAME).value(r.name);
+    cogSheet.cell(row, CognosCol.LOCAL_COST_CENTRE).value(r.centre);
+    cogSheet.cell(row, CognosCol.CURRENCY).value("ILS");
+    cogSheet.cell(row, CognosCol.WAGES_AND_SALARY).value(r.wages);
+    cogSheet.cell(row, CognosCol.GROSS_MONTHLY_BASE).value(r.wages);
+  });
   await cogWb.toFileAsync(cognosPath);
 
   const templatePath = path.join(templatesDir, "תבנית COGNOS.xlsx");

@@ -29,25 +29,26 @@ export async function GET() {
     select: { year: true, month: true, recordCount: true },
   });
 
+  const cognosPeriods = await prisma.cognosSourceFile.findMany({
+    orderBy: [{ year: "desc" }, { month: "desc" }],
+    take: 6,
+    select: { year: true, month: true, recordCount: true },
+  });
+
   const recentImports = await prisma.importRun.findMany({
     orderBy: { createdAt: "desc" },
     take: 8,
   });
 
   let cognosIssues = 0;
-  const latestSalary = salaryCostPeriods[0];
-  if (latestSalary) {
+  const latestCognos = cognosPeriods[0];
+  if (latestCognos) {
     const validation = await validateCognosExport(
-      latestSalary.month,
-      latestSalary.year
+      latestCognos.month,
+      latestCognos.year
     );
     if (!("error" in validation)) {
-      cognosIssues = validation.missingEmployees.filter(
-        (m) =>
-          m.reason === "not_in_master" ||
-          m.reason === "missing_global_id" ||
-          m.reason === "missing_from_cognos_input"
-      ).length;
+      cognosIssues = validation.missingEmployees.length;
     }
   }
 
@@ -56,6 +57,7 @@ export async function GET() {
     pendingOnboarding,
     vacationPeriods,
     salaryCostPeriods,
+    cognosPeriods,
     cognosIssues,
     recentImports,
     lastScanAt: settings?.lastScanAt,

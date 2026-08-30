@@ -104,73 +104,37 @@ export const CognosCol = {
 
 export const COGNOS_COLUMN_COUNT = COGNOS_TEMPLATE_HEADERS.length;
 
+export const COGNOS_COMPANY_CODE = "ILB06";
+
 export const COGNOS_DEFAULTS = {
   recordType: "ACT",
   version: "ACT",
   currency: "ILS",
-  company: process.env.COGNOS_COMPANY ?? "",
+  company: COGNOS_COMPANY_CODE,
 } as const;
 
-export interface CognosEmployeeMaster {
-  employeeNumber: string;
-  lastName: string;
-  firstName: string;
-  idNumber: string | null;
-  jobCode: string | null;
-  department: string | null;
-  globalBudgetCode: string | null;
-  employmentStatus: string | null;
-  startDate: Date | null;
-  endDate: Date | null;
-}
+/** עמודות AP–AV (COST ELEMENT) — תמיד ריקות בייצוא */
+export const COGNOS_EMPTY_COLUMNS_START = CognosCol.COST_ELEMENT_4;
 
-export interface CognosSalaryRow {
-  employeeNumber: string;
-  amount: number;
-}
-
-export interface CognosExtraHours {
-  paidHolidayHours?: number | null;
-}
-
-export function fillCognosDataRow(
+export function writeCognosExportRow(
   sheet: { cell: (row: number, col: number) => { value: (v: unknown) => unknown } },
   row: number,
-  month: number,
-  year: number,
-  master: CognosEmployeeMaster,
-  salary: CognosSalaryRow,
-  extra?: CognosExtraHours
+  sourceValues: unknown[]
 ) {
-  const set = (col: number, value: unknown) => {
-    if (value !== null && value !== undefined && value !== "") {
-      sheet.cell(row, col).value(value);
+  for (let col = 1; col < COGNOS_EMPTY_COLUMNS_START; col++) {
+    if (col === CognosCol.COMPANY) {
+      sheet.cell(row, col).value(COGNOS_COMPANY_CODE);
+      continue;
     }
-  };
+    const val = sourceValues[col - 1];
+    if (val !== null && val !== undefined && val !== "") {
+      sheet.cell(row, col).value(val);
+    }
+  }
 
-  set(CognosCol.RECORD_TYPE, COGNOS_DEFAULTS.recordType);
-  set(CognosCol.YEAR, year);
-  set(CognosCol.MONTH, month);
-  set(CognosCol.VERSION, COGNOS_DEFAULTS.version);
-  if (COGNOS_DEFAULTS.company) set(CognosCol.COMPANY, COGNOS_DEFAULTS.company);
+  sheet.cell(row, CognosCol.COMPANY).value(COGNOS_COMPANY_CODE);
 
-  set(CognosCol.LOCAL_PERSONAL_ID, master.employeeNumber);
-  set(CognosCol.SURNAME, master.lastName);
-  set(CognosCol.NAME, master.firstName);
-  set(CognosCol.NATIONAL_PERSONAL_CODE, master.idNumber);
-  set(CognosCol.LOCAL_EMPLOYEE_QUALIFICATION, master.jobCode);
-  set(CognosCol.HIRING_DATE, master.startDate);
-  set(CognosCol.EXIT_DATE, master.endDate);
-  set(CognosCol.LOCAL_TYPE_OF_CONTRACT, master.employmentStatus);
-  set(
-    CognosCol.LOCAL_COST_CENTRE,
-    master.globalBudgetCode || master.department
-  );
-  set(CognosCol.CURRENCY, COGNOS_DEFAULTS.currency);
-  set(CognosCol.WAGES_AND_SALARY, salary.amount);
-  set(CognosCol.GROSS_MONTHLY_BASE, salary.amount);
-
-  if (extra?.paidHolidayHours != null) {
-    set(CognosCol.PAID_HOLIDAY_HOURS, extra.paidHolidayHours);
+  for (let col = COGNOS_EMPTY_COLUMNS_START; col <= COGNOS_COLUMN_COUNT; col++) {
+    sheet.cell(row, col).value(undefined);
   }
 }
