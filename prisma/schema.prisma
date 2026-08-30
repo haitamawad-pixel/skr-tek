@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ACCOUNTANT
+  VIEWER
+}
+
+enum FileType {
+  EMPLOYEES
+  VACATION_UTILIZATION
+}
+
+enum ImportStatus {
+  SUCCESS
+  FAILED
+  PARTIAL
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(ACCOUNTANT)
+  createdAt    DateTime @default(now())
+}
+
+model AppSettings {
+  id         String    @id @default("default")
+  dataRoot   String    @default("./data")
+  scanHour   Int       @default(8)
+  lastScanAt DateTime?
+}
+
+model ImportRun {
+  id          String       @id @default(cuid())
+  fileType    FileType
+  filePath    String
+  fileName    String
+  year        Int?
+  month       Int?
+  status      ImportStatus
+  message     String?
+  recordCount Int          @default(0)
+  createdAt   DateTime     @default(now())
+}
+
+model Employee {
+  id                String    @id @default(cuid())
+  employeeNumber    String    @unique
+  accountingNumber  String?
+  lastName          String
+  firstName         String
+  globalBudgetCode  String?
+  department        String?
+  jobCode           String?
+  employmentStatus  String?
+  status            String?
+  startDate         DateTime?
+  endDate           DateTime?
+  terminationReason String?
+  idNumber          String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  onboarding        OnboardingAnswer?
+}
+
+model OnboardingAnswer {
+  id                      String   @id @default(cuid())
+  employeeId              String   @unique
+  employee                Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  salaryAfterProbation    Boolean  @default(false)
+  salaryAmount            Float?
+  salaryEffectiveMonth    Int?
+  salaryEffectiveYear     Int?
+  persistenceBonus        Boolean  @default(false)
+  persistenceInstallments Int?
+  persistenceAmount       Float?
+  persistenceIntervalMonths Int?
+  friendReferral          Boolean  @default(false)
+  referrerName            String?
+  referralBonusAmount     Float?
+  referralIntervalMonths  Int?
+  completedAt             DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model VacationBalance {
+  id                     String   @id @default(cuid())
+  year                   Int
+  month                  Int
+  manager                String
+  employeeNumber         String
+  lastName               String
+  firstName              String
+  department             String?
+  annualVacationQuota    Float?
+  vacationBalanceStart   Float?
+  monthlyCreditHours     Float?
+  monthlyUsageHours      Float?
+  hourlyRate             Float?
+  vacationBalanceEndDays Float?
+  sourceFilePath         String?
+  createdAt              DateTime @default(now())
+
+  @@index([year, month])
+  @@index([employeeNumber])
+}
+
+model VacationSourceFile {
+  id        String   @id @default(cuid())
+  year      Int
+  month     Int
+  filePath  String
+  createdAt DateTime @default(now())
+
+  @@unique([year, month])
+}
