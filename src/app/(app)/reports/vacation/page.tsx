@@ -118,7 +118,7 @@ export default function VacationReportPage() {
       <div>
         <h1 className="text-2xl font-bold">דוח חופשות למנהל</h1>
         <p className="text-muted-foreground text-sm">
-          ייצוא ל־M:\דוחות\דוח ניצול חופשה\[שנה]\
+          ייצוא לתיקייה: דוח ניצול חופשה\ [שנה]\
         </p>
       </div>
 
