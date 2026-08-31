@@ -9,6 +9,8 @@
     "lint": "eslint",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "setup:folders": "tsx scripts/setup-folders.ts",
+    "setup": "npm run db:push && npm run db:seed && npm run setup:folders",
     "postinstall": "prisma generate"
   },
   "dependencies": {
