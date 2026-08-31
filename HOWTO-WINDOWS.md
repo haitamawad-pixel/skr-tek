@@ -8,17 +8,43 @@
 
 ---
 
-## שלב 1 — הורדת הפרויקט
+## שלב 1 — הורדת הפרויקט למחשב
 
-אם יצרת repository ב-GitHub / Cursor:
+יש שלוש דרכים. בחר אחת.
+
+### אפשרות א' — GitHub (מומלץ)
+
+הקוד נבנה ב-Cursor; כדי להוריד למחשב שלך, חבר אותו ל-GitHub:
+
+1. בחלון **Cursor Agent** (שיחה עם הסוכן), חפש למעלה **Create repo** / **יצירת repository**
+2. לחץ והתחבר ל-GitHub אם נדרש
+3. בחר שם (למשל `skr-tek`) ואשר
+4. הקוד יופיע בחשבון GitHub שלך
+
+**התקן Git (אם צריך):** https://git-scm.com/download/win
 
 ```powershell
 cd C:\Projects
-git clone <כתובת-ה-repository>
+git clone https://github.com/<שם-המשתמש>/skr-tek.git
 cd skr-tek
 ```
 
-אם אין Git — העתק את כל תיקיית הפרויקט למחשב (למשל `C:\Projects\skr-tek`).
+החלף `<שם-המשתמש>` בשם GitHub שלך.
+
+### אפשרות ב' — ZIP מ-GitHub (בלי Git)
+
+1. אחרי יצירת repository, פתח את הדף ב-GitHub
+2. **Code** → **Download ZIP**
+3. חלץ ל-`C:\Projects\skr-tek`
+4. `cd C:\Projects\skr-tek`
+
+### אפשרות ג' — העתקה ידנית
+
+העתק את תיקיית הפרויקט מ-Cursor ל-`C:\Projects\skr-tek` (בלי `node_modules`).
+
+### בדיקה
+
+בתיקייה אמורים להיות `package.json`, `prisma\`, `src\`.
 
 ---
 
