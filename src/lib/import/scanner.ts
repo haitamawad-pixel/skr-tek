@@ -8,6 +8,8 @@ import { importEmployeeFile } from "./employees";
 import { importSalaryCostFile } from "./salary-cost";
 import { importCognosFile } from "./cognos";
 
+const REPORT_KINDS: InputFileKind[] = ["vacation", "salary_cost", "cognos"];
+
 async function listXlsxFiles(dir: string): Promise<string[]> {
   try {
     const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -39,19 +41,43 @@ export async function ensureDataDirs() {
   await fs.mkdir(paths.archive, { recursive: true });
 }
 
-export async function runScan(): Promise<{
+function emptyImportCounts(): Record<InputFileKind, number> {
+  return {
+    employees: 0,
+    vacation: 0,
+    salary_cost: 0,
+    cognos: 0,
+  };
+}
+
+async function importFile(
+  filePath: string,
+  fileName: string,
+  parsed: NonNullable<ReturnType<typeof parseInputFileName>>
+): Promise<{ ok: boolean; error?: string }> {
+  switch (parsed.kind) {
+    case "employees":
+      return await importEmployeeFile(filePath, fileName);
+    case "vacation":
+      return await importVacationFile(filePath, fileName, parsed);
+    case "salary_cost":
+      return await importSalaryCostFile(filePath, fileName, parsed);
+    case "cognos":
+      return await importCognosFile(filePath, fileName, parsed);
+  }
+}
+
+async function scanKinds(
+  kinds: InputFileKind[]
+): Promise<{
   imported: Record<InputFileKind, number>;
   errors: string[];
 }> {
   await ensureDataDirs();
   const paths = await getDataPaths();
   const errors: string[] = [];
-  const imported: Record<InputFileKind, number> = {
-    employees: 0,
-    vacation: 0,
-    salary_cost: 0,
-    cognos: 0,
-  };
+  const imported = emptyImportCounts();
+  const kindSet = new Set(kinds);
 
   const files = await listXlsxFiles(paths.input);
 
@@ -59,39 +85,52 @@ export async function runScan(): Promise<{
     const fileName = path.basename(filePath);
     const parsed = parseInputFileName(fileName);
     if (!parsed) {
-      errors.push(`${fileName}: שם לא תואם לקבצי קלט מוגדרים`);
+      if (kindSet.size === REPORT_KINDS.length + 1) {
+        errors.push(`${fileName}: שם לא תואם לקבצי קלט מוגדרים`);
+      }
       continue;
     }
 
-    let result: { ok: boolean; error?: string };
-    switch (parsed.kind) {
-      case "employees":
-        result = await importEmployeeFile(filePath, fileName);
-        if (result.ok) imported.employees++;
-        else if (result.error) errors.push(`${fileName}: ${result.error}`);
-        break;
-      case "vacation":
-        result = await importVacationFile(filePath, fileName, parsed);
-        if (result.ok) imported.vacation++;
-        else if (result.error) errors.push(`${fileName}: ${result.error}`);
-        break;
-      case "salary_cost":
-        result = await importSalaryCostFile(filePath, fileName, parsed);
-        if (result.ok) imported.salary_cost++;
-        else if (result.error) errors.push(`${fileName}: ${result.error}`);
-        break;
-      case "cognos":
-        result = await importCognosFile(filePath, fileName, parsed);
-        if (result.ok) imported.cognos++;
-        else if (result.error) errors.push(`${fileName}: ${result.error}`);
-        break;
-    }
+    if (!kindSet.has(parsed.kind)) continue;
+
+    const result = await importFile(filePath, fileName, parsed);
+    if (result.ok) imported[parsed.kind]++;
+    else if (result.error) errors.push(`${fileName}: ${result.error}`);
   }
+
+  return { imported, errors };
+}
+
+/** סנכרון אוטומטי — רק קובץ עובדים */
+export async function runEmployeeSync(): Promise<{
+  imported: Record<InputFileKind, number>;
+  errors: string[];
+}> {
+  const result = await scanKinds(["employees"]);
 
   await prisma.appSettings.update({
     where: { id: "default" },
     data: { lastScanAt: new Date() },
   });
 
-  return { imported, errors };
+  return result;
+}
+
+/** קליטה יזומה — דוחות חודשיים (לא עובדים) */
+export async function runReportImport(
+  kinds: InputFileKind[] = REPORT_KINDS
+): Promise<{
+  imported: Record<InputFileKind, number>;
+  errors: string[];
+}> {
+  const allowed = kinds.filter((k) => k !== "employees");
+  if (allowed.length === 0) {
+    return { imported: emptyImportCounts(), errors: [] };
+  }
+  return scanKinds(allowed);
+}
+
+/** @deprecated השתמש ב-runEmployeeSync או runReportImport */
+export async function runScan() {
+  return scanKinds(["employees", ...REPORT_KINDS]);
 }

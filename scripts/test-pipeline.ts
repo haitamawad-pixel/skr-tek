@@ -1,10 +1,13 @@
-import { runScan } from "../src/lib/import/scanner";
+import { runEmployeeSync, runReportImport } from "../src/lib/import/scanner";
 import { exportVacationReportsByManager } from "../src/lib/export/vacation-managers";
 import { exportCognosReport, validateCognosExport } from "../src/lib/export/cognos";
 
 async function main() {
-  const scan = await runScan();
-  console.log("scan:", scan);
+  const employeeSync = await runEmployeeSync();
+  console.log("employee sync:", employeeSync);
+
+  const reportImport = await runReportImport();
+  console.log("report import:", reportImport);
 
   const validation = await validateCognosExport(1, 2026);
   console.log("cognos validation:", JSON.stringify(validation, null, 2));

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FolderInput, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -10,8 +12,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { INPUT_FILE_LABELS } from "@/lib/file-patterns";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { INPUT_FILE_LABELS, type InputFileKind } from "@/lib/file-patterns";
 
 interface ImportRun {
   id: string;
@@ -32,34 +40,138 @@ const typeLabels: Record<string, string> = {
   COGNOS: "COGNOS",
 };
 
+const manualReports: Array<{
+  kind: InputFileKind;
+  label: string;
+  fileLabel: string;
+}> = [
+  {
+    kind: "vacation",
+    label: "קלוט דוח חופשות",
+    fileLabel: INPUT_FILE_LABELS.vacation,
+  },
+  {
+    kind: "salary_cost",
+    label: "קלוט דוח עלות שכר",
+    fileLabel: INPUT_FILE_LABELS.salary_cost,
+  },
+  {
+    kind: "cognos",
+    label: "קלוט COGNOS",
+    fileLabel: INPUT_FILE_LABELS.cognos,
+  },
+];
+
 export default function ImportPage() {
   const [runs, setRuns] = useState<ImportRun[]>([]);
+  const [loadingKind, setLoadingKind] = useState<InputFileKind | "all" | null>(
+    null
+  );
+  const [message, setMessage] = useState("");
 
-  useEffect(() => {
+  function loadRuns() {
     fetch("/api/import-runs")
       .then((r) => r.json())
       .then(setRuns);
+  }
+
+  useEffect(() => {
+    loadRuns();
   }, []);
+
+  async function importReports(kind?: InputFileKind) {
+    setLoadingKind(kind ?? "all");
+    setMessage("");
+    const res = await fetch("/api/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(kind ? { kind } : {}),
+    });
+    const data = await res.json();
+    setLoadingKind(null);
+
+    if (!res.ok) {
+      setMessage(data.error ?? "שגיאה בקליטה");
+      return;
+    }
+
+    const parts = Object.entries(data.imported ?? {})
+      .filter(([, n]) => (n as number) > 0)
+      .map(([k, n]) => `${k}: ${n}`)
+      .join(", ");
+
+    setMessage(
+      parts ? `קליטה הושלמה: ${parts}` : "לא נמצאו קבצים מתאימים בתיקייה קלט"
+    );
+    if (data.errors?.length) {
+      setMessage((prev) => `${prev}. שגיאות: ${data.errors.join("; ")}`);
+    }
+    loadRuns();
+  }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">קליטה</h1>
         <p className="text-muted-foreground text-sm">
-          קבצי קלט בתיקייה קלט — שמות קבועים + MMYYYY
+          עובדים — סנכרון אוטומטי מתיקייה קלט. דוחות — קליטה יזומה.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">שמות קבצים נדרשים</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <RefreshCw className="size-5" />
+            עובדים — אוטומטי
+          </CardTitle>
+          <CardDescription>
+            שמור <code dir="ltr">{INPUT_FILE_LABELS.employees}.xlsx</code> ב
+            תיקייה קלט — המערכת מסנכרנת (עדכון, עובדים חדשים, תאריך סיום).
+            סנכרון גם מהדשבורד.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="text-sm space-y-2">
-          {Object.values(INPUT_FILE_LABELS).map((label) => (
-            <p key={label}>
-              <code dir="ltr">{label}.xlsx</code>
-            </p>
-          ))}
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <FolderInput className="size-5" />
+            דוחות חודשיים — יזום
+          </CardTitle>
+          <CardDescription>
+            שים הקובץ בתיקייה קלט ולחץ קליטה. שמות קבועים + MMYYYY.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {manualReports.map((r) => (
+              <Button
+                key={r.kind}
+                variant="outline"
+                size="sm"
+                disabled={loadingKind !== null}
+                onClick={() => importReports(r.kind)}
+              >
+                {loadingKind === r.kind ? "מקליט..." : r.label}
+              </Button>
+            ))}
+            <Button
+              disabled={loadingKind !== null}
+              onClick={() => importReports()}
+            >
+              {loadingKind === "all" ? "מקליט..." : "קלוט כל הדוחות"}
+            </Button>
+          </div>
+          <div className="text-sm space-y-1 text-muted-foreground">
+            {manualReports.map((r) => (
+              <p key={r.kind}>
+                <code dir="ltr">{r.fileLabel}.xlsx</code>
+              </p>
+            ))}
+          </div>
+          {message && (
+            <p className="text-sm rounded-lg bg-muted px-3 py-2">{message}</p>
+          )}
         </CardContent>
       </Card>
 

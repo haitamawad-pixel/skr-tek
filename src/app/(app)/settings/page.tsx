@@ -118,7 +118,7 @@ export default function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="scanHour">שעת סריקה יומית (0–23)</Label>
+              <Label htmlFor="scanHour">שעת סנכרון עובדים יומי (0–23)</Label>
               <Input
                 id="scanHour"
                 type="number"

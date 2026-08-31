@@ -47,26 +47,25 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
-  async function scanNow() {
+  async function syncEmployees() {
     setScanning(true);
     setScanResult(null);
     const res = await fetch("/api/scan", { method: "POST" });
     const result = await res.json();
     setScanning(false);
     if (res.ok) {
-      const parts = Object.entries(result.imported ?? {})
-        .filter(([, n]) => (n as number) > 0)
-        .map(([k, n]) => `${k}: ${n}`)
-        .join(", ");
+      const n = result.imported?.employees ?? 0;
       setScanResult(
-        parts ? `סריקה הושלמה: ${parts}` : "סריקה הושלמה — לא נמצאו קבצים חדשים"
+        n > 0
+          ? `סנכרון עובדים הושלם (${n} קבצים)`
+          : "סנכרון הושלם — לא נמצא קובץ עובדים בתיקייה"
       );
       if (result.errors?.length) {
         setScanResult((prev) => `${prev}. שגיאות: ${result.errors.length}`);
       }
       load();
     } else {
-      setScanResult(result.error ?? "שגיאה בסריקה");
+      setScanResult(result.error ?? "שגיאה בסנכרון");
     }
   }
 
@@ -81,9 +80,9 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold">דשבורד</h1>
           <p className="text-muted-foreground text-sm">סקירה כללית — שכר-טק</p>
         </div>
-        <Button onClick={scanNow} disabled={scanning} className="gap-2">
+        <Button onClick={syncEmployees} disabled={scanning} className="gap-2">
           <RefreshCw className={`size-4 ${scanning ? "animate-spin" : ""}`} />
-          סרוק עכשיו
+          סנכרן עובדים
         </Button>
       </div>
 
@@ -158,7 +157,7 @@ export default function DashboardPage() {
           <CardHeader>
             <CardTitle className="text-lg">קליטות אחרונות</CardTitle>
             <CardDescription>
-              סריקה אחרונה:{" "}
+              סנכרון עובדים אחרון:{" "}
               {data.lastScanAt
                 ? new Date(data.lastScanAt).toLocaleString("he-IL")
                 : "טרם בוצעה"}

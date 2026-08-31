@@ -35,6 +35,7 @@ export async function importEmployeeFile(filePath: string, fileName: string) {
     let row = 2;
     let count = 0;
     let newCount = 0;
+    let updatedCount = 0;
 
     while (row <= 5000) {
       const employeeNumber = cellString(sheet.cell(row, 1).value());
@@ -72,6 +73,7 @@ export async function importEmployeeFile(filePath: string, fileName: string) {
       });
 
       if (isNew) newCount++;
+      else updatedCount++;
       existingNumbers.add(employeeNumber);
       if (idNumber) existingIds.add(idNumber);
       count++;
@@ -85,7 +87,7 @@ export async function importEmployeeFile(filePath: string, fileName: string) {
         fileName,
         status: ImportStatus.SUCCESS,
         recordCount: count,
-        message: `נקלטו ${count} עובדים (${newCount} חדשים)`,
+        message: `סנכרון: ${count} עובדים (${newCount} חדשים, ${updatedCount} עודכנו)`,
       },
     });
 
